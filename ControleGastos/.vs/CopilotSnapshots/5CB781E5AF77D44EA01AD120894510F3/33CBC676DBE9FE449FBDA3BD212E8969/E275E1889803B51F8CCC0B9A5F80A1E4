@@ -1,0 +1,54 @@
+﻿using ControleGastos.Application.DTOs;
+using ControleGastos.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ControleGastos.Controllers;
+
+[Authorize]
+[Route("api/[controller]")]
+[ApiController]
+public class PessoasController : ControllerBase
+{
+    private readonly IPessoaService _pessoaService;
+
+    public PessoasController(IPessoaService pessoaService)
+    {
+        _pessoaService = pessoaService;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Criar([FromBody] PessoaInputDTO dto)
+    {
+        var result = await _pessoaService.CriarAsync(dto);
+        return Ok(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Listar()
+    {
+        var result = await _pessoaService.ListarAsync();
+        return Ok(result);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Atualizar(int id, [FromBody] PessoaInputDTO dto)
+    {
+        try
+        {
+            var result = await _pessoaService.AtualizarAsync(id, dto);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { erro = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Deletar(int id)
+    {
+        await _pessoaService.DeletarAsync(id);
+        return NoContent();
+    }
+}

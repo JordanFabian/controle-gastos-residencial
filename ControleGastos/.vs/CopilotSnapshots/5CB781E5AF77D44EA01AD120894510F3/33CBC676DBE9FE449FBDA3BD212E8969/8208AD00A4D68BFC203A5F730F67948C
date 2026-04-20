@@ -1,0 +1,69 @@
+﻿namespace ControleGastos.Application.Services;
+
+using ControleGastos.Application.DTOs;
+using ControleGastos.Domain.Entities;
+using ControleGastos.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+public interface ICategoriaService
+{
+    Task<CategoriaOutputDTO> CriarAsync(CategoriaInputDTO dto);
+    Task<IEnumerable<CategoriaOutputDTO>> ListarAsync();
+    Task<CategoriaOutputDTO> AtualizarAsync(int id, CategoriaInputDTO dto);
+    Task DeletarAsync(int id);
+}
+
+public class CategoriaService : ICategoriaService
+{
+    private readonly AppDbContext _context;
+
+    public CategoriaService(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<CategoriaOutputDTO> CriarAsync(CategoriaInputDTO dto)
+    {
+        var categoria = new Categoria
+        {
+            Descricao = dto.Descricao,
+            Finalidade = dto.Finalidade
+        };
+
+        _context.Categorias.Add(categoria);
+        await _context.SaveChangesAsync();
+
+        return new CategoriaOutputDTO(categoria.Id, categoria.Descricao, categoria.Finalidade);
+    }
+
+    public async Task<IEnumerable<CategoriaOutputDTO>> ListarAsync()
+    {
+        return await _context.Categorias
+            .Select(c => new CategoriaOutputDTO(c.Id, c.Descricao, c.Finalidade))
+            .ToListAsync();
+    }
+
+    public async Task<CategoriaOutputDTO> AtualizarAsync(int id, CategoriaInputDTO dto)
+    {
+        var categoria = await _context.Categorias.FindAsync(id)
+            ?? throw new ArgumentException("Categoria não encontrada.");
+
+        categoria.Descricao = dto.Descricao;
+        categoria.Finalidade = dto.Finalidade;
+
+        _context.Categorias.Update(categoria);
+        await _context.SaveChangesAsync();
+
+        return new CategoriaOutputDTO(categoria.Id, categoria.Descricao, categoria.Finalidade);
+    }
+
+    public async Task DeletarAsync(int id)
+    {
+        var categoria = await _context.Categorias.FindAsync(id);
+        if (categoria != null)
+        {
+            _context.Categorias.Remove(categoria);
+            await _context.SaveChangesAsync();
+        }
+    }
+}
